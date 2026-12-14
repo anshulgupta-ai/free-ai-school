@@ -16,7 +16,7 @@ For a non-technical owner, call `create_portfolio_migration_brief` to receive th
 
 After choosing a candidate in the brief, call `verify_portfolio_migration_candidate` with its candidate ID and the displayed `sha256:<digest>` fingerprint. It rechecks the local source without writing or selecting a publishing target. A `verified` result confirms the source has not drifted since review; use its `planningReady` and `planningBlockers` fields before beginning target-specific planning. A mismatch means re-run the brief and review the current source before any migration work begins.
 
-When a reviewed candidate is verified and planning-ready, call `create_portfolio_migration_planning_packet` with the same candidate ID and fingerprint. It gives the owner a read-only, source-bound implementation handoff: legacy fields to add, incomplete cards, blocked local route samples, renderer gaps, and the required parser/artifact/test/safety migration sequence. It never chooses the target, authorizes implementation, or enables writes; source drift or readiness blockers return a safe non-ready result instead.
+When a reviewed candidate is verified and planning-ready, call `create_portfolio_migration_planning_packet` with the same candidate ID and fingerprint. It gives the owner a read-only, source-bound implementation handoff: legacy fields to add, incomplete cards, every blocked local route, every external URL requiring owner review (without fetching it), renderer gaps, and the required parser/artifact/test/safety migration sequence. It never chooses the target, authorizes implementation, or enables writes; source drift or readiness blockers return a safe non-ready result instead.
 
 ## Tools
 

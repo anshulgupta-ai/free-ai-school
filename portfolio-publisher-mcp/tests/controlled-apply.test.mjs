@@ -254,6 +254,8 @@ test("migration-option discovery is read-only and does not promote a new target"
       external: 0,
       blocked: 1,
       samples: [{ entry: "Project", route: "/project", status: "missing-route-file", file: "app/project/page.tsx" }],
+      blockedChecks: [{ entry: "Project", route: "/project", status: "missing-route-file", file: "app/project/page.tsx" }],
+      externalChecks: [],
     },
     {
       total: 1,
@@ -261,6 +263,8 @@ test("migration-option discovery is read-only and does not promote a new target"
       external: 0,
       blocked: 1,
       samples: [{ entry: "Tool", route: "/tools/tool", status: "missing-route-file", file: "app/tools/tool/page.tsx" }],
+      blockedChecks: [{ entry: "Tool", route: "/tools/tool", status: "missing-route-file", file: "app/tools/tool/page.tsx" }],
+      externalChecks: [],
     },
   ]);
   assert.deepEqual(options.candidates.map((candidate) => candidate.rendererCoverage), [
@@ -387,6 +391,25 @@ test("migration-option discovery is read-only and does not promote a new target"
     planningReady: false,
     status: "planning-blocked",
     planningBlockers: ["1 candidate route is missing or invalid locally."],
+    candidate: {
+      id: "work-independent-projects",
+      targetFile: "app/work/page.tsx",
+      publicRoute: "/work#projects",
+      migrationEffort: {
+        requiredFieldAdditions: 3,
+        incompleteCards: 0,
+        blockedRoutes: 1,
+        rendererFieldGaps: 0,
+        totalKnownTasks: 4,
+      },
+    },
+    workItems: {
+      requiredNewFields: ["image", "status", "icon"],
+      incompleteCards: [],
+      blockedRoutes: [{ entry: "Project", route: "/project", status: "missing-route-file", file: "app/project/page.tsx" }],
+      externalUrlChecks: [],
+      rendererFieldGaps: [],
+    },
     ownerNextStep: "The reviewed source still matches, but it is not ready for target-specific migration planning. Repair the listed planning blockers, re-run the migration brief, and verify its new fingerprint; publishing stays disabled.",
   });
 
@@ -465,6 +488,47 @@ test("migration-option discovery identifies incomplete candidate cards without e
     missingFields: ["href", "description"],
   });
   assert.match(brief.markdown, /Renderer fields still missing: `href`, `description`/);
+});
+
+test("migration planning packets retain every external URL for owner review without fetching them", async (t) => {
+  const { repoRoot, labPage, client } = await createFixtureClient(t);
+  const workPage = path.join(repoRoot, "app", "work", "page.tsx");
+  const localRoute = path.join(repoRoot, "app", "local-project", "page.tsx");
+  await Promise.all([
+    fs.mkdir(path.dirname(workPage), { recursive: true }),
+    fs.mkdir(path.dirname(localRoute), { recursive: true }),
+  ]);
+  await fs.writeFile(labPage, 'import { redirect } from "next/navigation";\nexport default function Lab() { redirect("/work#projects"); }\n', "utf8");
+  await fs.writeFile(localRoute, "export default function LocalProject() { return null; }\n", "utf8");
+  await fs.writeFile(workPage, [
+    "const projects = [",
+    '  { name: "Local Project", href: "/local-project", description: "Local route" },',
+    '  { name: "External One", href: "https://example.com/one", description: "External route" },',
+    '  { name: "External Two", href: "https://example.com/two", description: "Another external route" },',
+    "];",
+    "projects.map((project) => `${project.name}${project.href}${project.description}`);",
+  ].join("\n"), "utf8");
+
+  const options = await client.call("inspect_portfolio_migration_options", {});
+  const candidate = options.candidates.find((item) => item.id === "work-independent-projects");
+  const fingerprint = `sha256:${candidate.sourceFingerprint.digest}`;
+  const packet = await client.call("create_portfolio_migration_planning_packet", {
+    candidateId: candidate.id,
+    expectedFingerprint: fingerprint,
+  });
+
+  assert.equal(candidate.migrationReadiness.readyForPlanning, true);
+  assert.deepEqual(candidate.routeCoverage.externalChecks, [
+    { entry: "External One", route: "https://example.com/one", status: "external-url-not-checked", file: null },
+    { entry: "External Two", route: "https://example.com/two", status: "external-url-not-checked", file: null },
+  ]);
+  assert.equal(packet.status, "ready-for-owner-approval");
+  assert.equal(packet.writeEnabled, false);
+  assert.deepEqual(packet.workItems.blockedRoutes, []);
+  assert.deepEqual(packet.workItems.externalUrlChecks, candidate.routeCoverage.externalChecks);
+  assert.match(packet.markdown, /Review external URLs \(2\); local diagnostics do not fetch them/);
+  assert.match(packet.markdown, /External One: https:\/\/example\.com\/one/);
+  assert.match(packet.markdown, /External Two: https:\/\/example\.com\/two/);
 });
 
 test("migration-option discovery preserves card copy containing delimiters", async (t) => {

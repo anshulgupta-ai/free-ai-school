@@ -69,7 +69,7 @@ export const tools = [
     name: "create_portfolio_migration_planning_packet",
     title: "Create Portfolio Migration Planning Packet",
     description:
-      "Create a read-only, fingerprint-bound implementation checklist for one owner-reviewed portfolio migration candidate. It does not select a target, authorize migration, or enable writes.",
+      "Create a read-only, fingerprint-bound implementation checklist for one owner-reviewed portfolio migration candidate, including every route that needs owner action or review. It does not select a target, authorize migration, or enable writes.",
     inputSchema: {
       type: "object",
       properties: {

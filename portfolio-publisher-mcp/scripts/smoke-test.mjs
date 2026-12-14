@@ -144,9 +144,12 @@ if (labSurfaceRequiresMigration) {
     migrationPlanningPacket?.fingerprintMatches === true &&
     migrationPlanningPacket?.planningReady === true &&
     Array.isArray(migrationPlanningPacket?.workItems?.requiredNewFields) &&
+    Array.isArray(migrationPlanningPacket?.workItems?.blockedRoutes) &&
+    Array.isArray(migrationPlanningPacket?.workItems?.externalUrlChecks) &&
     Array.isArray(migrationPlanningPacket?.workItems?.rendererFieldGaps) &&
     migrationPlanningPacket?.markdown?.includes("# Portfolio migration planning packet") &&
     migrationPlanningPacket?.markdown?.includes("Write access: disabled") &&
+    migrationPlanningPacket?.markdown?.includes("Review external URLs") &&
     migrationPlanningPacket?.markdown?.includes("Implementation sequence") &&
     listLabProjectsError.includes("Portfolio Lab target unavailable") &&
     initializeInstructions.includes("inspect_lab_surface");

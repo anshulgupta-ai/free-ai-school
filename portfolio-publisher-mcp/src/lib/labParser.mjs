@@ -487,7 +487,15 @@ async function inspectCandidateRoutes(candidate, entries) {
     return summary;
   }, { total: 0, ready: 0, external: 0, blocked: 0 });
 
-  return { ...counts, samples: checks.slice(0, 3) };
+  return {
+    ...counts,
+    samples: checks.slice(0, 3),
+    // Keep the compact samples for discovery views, but retain every route
+    // that needs owner attention for a target-specific planning handoff.
+    // External URLs remain deliberately unrequested by this local diagnostic.
+    blockedChecks: checks.filter((check) => check.status !== "ok" && check.status !== "external-url-not-checked"),
+    externalChecks: checks.filter((check) => check.status === "external-url-not-checked"),
+  };
 }
 
 function assessCandidateMigrationReadiness(hasRegistry, hasRenderer, schemaCoverage, routeCoverage, rendererCoverage) {

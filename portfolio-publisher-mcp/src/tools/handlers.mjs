@@ -224,6 +224,10 @@ function formatPortfolioMigrationPlanningPacket(candidate, verification) {
   const mapping = candidate.legacyFieldMapping ?? {};
   const schema = candidate.schemaCoverage ?? {};
   const routes = candidate.routeCoverage ?? {};
+  const blockedRoutes = routes.blockedChecks
+    ?? (routes.samples ?? []).filter((item) => item.status !== "ok" && item.status !== "external-url-not-checked");
+  const externalRoutes = routes.externalChecks
+    ?? (routes.samples ?? []).filter((item) => item.status === "external-url-not-checked");
   const renderer = candidate.rendererCoverage ?? {};
   const lines = ["# Portfolio migration planning packet", "", "## Candidate", ""];
 
@@ -240,8 +244,12 @@ function formatPortfolioMigrationPlanningPacket(candidate, verification) {
     lines.push(`  - ${entry.entry}: add ${entry.missingFields.map((field) => `\`${field}\``).join(", ")}`);
   }
   lines.push(`- Repair local routes (${routes.blocked ?? 0}).`);
-  for (const route of (routes.samples ?? []).filter((item) => item.status !== "ok" && item.status !== "external-url-not-checked")) {
+  for (const route of blockedRoutes) {
     lines.push(`  - ${route.entry}: ${route.route || "no route"} — ${route.status}`);
+  }
+  lines.push(`- Review external URLs (${routes.external ?? 0}); local diagnostics do not fetch them.`);
+  for (const route of externalRoutes) {
+    lines.push(`  - ${route.entry}: ${route.route}`);
   }
   lines.push(`- Update renderer field coverage (${(renderer.missingFields ?? []).length}): ${(renderer.missingFields ?? []).length ? renderer.missingFields.map((field) => `\`${field}\``).join(", ") : "none"}.`, "");
 
@@ -252,6 +260,27 @@ function formatPortfolioMigrationPlanningPacket(candidate, verification) {
   lines.push("4. Keep the legacy Lab publisher disabled until the target-specific safeguards pass.", "");
   lines.push("## Next step", "", "- Owner approval is still required to select this target and authorize implementation. This packet does not grant that approval.");
   return lines.join("\n");
+}
+
+function migrationPlanningWorkItems(candidate) {
+  return {
+    requiredNewFields: candidate.legacyFieldMapping?.requiredNewFields ?? [],
+    incompleteCards: candidate.schemaCoverage?.incompleteEntries ?? [],
+    blockedRoutes: candidate.routeCoverage?.blockedChecks
+      ?? (candidate.routeCoverage?.samples ?? []).filter((item) => item.status !== "ok" && item.status !== "external-url-not-checked"),
+    externalUrlChecks: candidate.routeCoverage?.externalChecks
+      ?? (candidate.routeCoverage?.samples ?? []).filter((item) => item.status === "external-url-not-checked"),
+    rendererFieldGaps: candidate.rendererCoverage?.missingFields ?? [],
+  };
+}
+
+function migrationPlanningCandidate(candidate) {
+  return {
+    id: candidate.id,
+    targetFile: candidate.targetFile,
+    publicRoute: candidate.publicRoute,
+    migrationEffort: candidate.migrationEffort,
+  };
 }
 
 async function createPortfolioMigrationPlanningPacket(candidateId, expectedFingerprint) {
@@ -265,10 +294,10 @@ async function createPortfolioMigrationPlanningPacket(candidateId, expectedFinge
     planningReady: verification.planningReady,
   };
 
-  if (verification.status !== "verified" || !verification.planningReady) {
+  if (verification.status !== "verified") {
     return {
       ...base,
-      status: verification.status === "verified" ? "planning-blocked" : "review-required",
+      status: "review-required",
       planningBlockers: verification.planningBlockers ?? [],
       ownerNextStep: verification.ownerNextStep,
     };
@@ -291,22 +320,24 @@ async function createPortfolioMigrationPlanningPacket(candidateId, expectedFinge
     };
   }
 
+  const workItems = migrationPlanningWorkItems(candidate);
+  if (!verification.planningReady) {
+    return {
+      ...base,
+      status: "planning-blocked",
+      planningBlockers: verification.planningBlockers ?? [],
+      candidate: migrationPlanningCandidate(candidate),
+      workItems,
+      ownerNextStep: verification.ownerNextStep,
+    };
+  }
+
   return {
     ...base,
     status: "ready-for-owner-approval",
     planningBlockers: [],
-    candidate: {
-      id: candidate.id,
-      targetFile: candidate.targetFile,
-      publicRoute: candidate.publicRoute,
-      migrationEffort: candidate.migrationEffort,
-    },
-    workItems: {
-      requiredNewFields: candidate.legacyFieldMapping?.requiredNewFields ?? [],
-      incompleteCards: candidate.schemaCoverage?.incompleteEntries ?? [],
-      blockedRouteSamples: (candidate.routeCoverage?.samples ?? []).filter((item) => item.status !== "ok" && item.status !== "external-url-not-checked"),
-      rendererFieldGaps: candidate.rendererCoverage?.missingFields ?? [],
-    },
+    candidate: migrationPlanningCandidate(candidate),
+    workItems,
     markdown: formatPortfolioMigrationPlanningPacket(candidate, verification),
     ownerNextStep: "Review this packet and explicitly select the candidate before implementing its target-specific parser, artifacts, tests, and controlled-apply safeguards. Publishing remains disabled.",
   };
