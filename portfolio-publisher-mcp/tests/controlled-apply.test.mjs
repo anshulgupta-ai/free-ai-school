@@ -581,6 +581,41 @@ test("migration-option discovery preserves card copy containing delimiters", asy
   });
 });
 
+test("migration diagnostics ignore field-like text in comments", async (t) => {
+  const { repoRoot, labPage, client } = await createFixtureClient(t);
+  const workPage = path.join(repoRoot, "app", "work", "page.tsx");
+  const toolsPage = path.join(repoRoot, "app", "tools", "page.tsx");
+  const learnPage = path.join(repoRoot, "app", "learn", "page.tsx");
+  await Promise.all([
+    fs.mkdir(path.dirname(workPage), { recursive: true }),
+    fs.mkdir(path.dirname(toolsPage), { recursive: true }),
+    fs.mkdir(path.dirname(learnPage), { recursive: true }),
+  ]);
+  await fs.writeFile(labPage, 'import { redirect } from "next/navigation";\nexport default function Lab() { redirect("/work#projects"); }\n', "utf8");
+  await fs.writeFile(learnPage, "export default function Learn() { return null; }\n", "utf8");
+  await fs.writeFile(workPage, [
+    "const projects = [{ name: \"Visible\", href: \"/learn\", description: \"Ready\" }];",
+    "// { name: \"Commented\", href: \"/hidden\", description: \"Not a card\" }",
+    "projects.map((project) => <article>{project.name /* project.href project.description */}</article>);",
+  ].join("\n"), "utf8");
+  await fs.writeFile(toolsPage, [
+    "const TOOLS = [{ slug: \"visible\", name: \"Visible tool\", tagline: \"Ready\", status: \"Live\" }];",
+    "// icon: \"CommentOnlyIcon\"",
+    "TOOLS.map((tool) => <article>{tool.slug}{tool.name}{tool.tagline}{tool.status}/* tool.icon */</article>);",
+  ].join("\n"), "utf8");
+
+  const options = await client.call("inspect_portfolio_migration_options", {});
+  const workCandidate = options.candidates.find((candidate) => candidate.id === "work-independent-projects");
+  const toolsCandidate = options.candidates.find((candidate) => candidate.id === "tools-catalog");
+
+  assert.equal(workCandidate.entryCount, 1);
+  assert.deepEqual(workCandidate.sampleEntries.map((entry) => entry.name), ["Visible"]);
+  assert.deepEqual(workCandidate.rendererCoverage.missingFields, ["href", "description"]);
+  assert.equal(toolsCandidate.detectedFields.includes("icon"), false);
+  assert.equal(toolsCandidate.schemaCoverage.incomplete, 1);
+  assert.deepEqual(toolsCandidate.rendererCoverage.missingFields, ["icon"]);
+});
+
 test("Lab card update preview is exact, read-only, and readiness checked", async (t) => {
   const { repoRoot, labPage, client } = await createFixtureClient(t);
   const surface = await client.call("inspect_lab_surface", {});

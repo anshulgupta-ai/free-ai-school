@@ -230,7 +230,7 @@ const LEGACY_LAB_FIELDS = ["name", "tagline", "image", "url", "status", "icon"];
 
 function hasObjectField(source, field) {
   const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:`).test(source);
+  return new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:`).test(stripComments(source));
 }
 
 function findBalancedEnd(source, start, opening, closing) {
@@ -285,6 +285,66 @@ function findBalancedEnd(source, start, opening, closing) {
   }
 
   return -1;
+}
+
+function stripComments(source) {
+  let result = "";
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (lineComment) {
+      if (char === "\n") {
+        lineComment = false;
+        result += char;
+      } else {
+        result += " ";
+      }
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        result += "  ";
+        index += 1;
+      } else {
+        result += char === "\n" ? "\n" : " ";
+      }
+      continue;
+    }
+    if (quote) {
+      result += char;
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      lineComment = true;
+      result += "  ";
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      result += "  ";
+      index += 1;
+      continue;
+    }
+    result += char;
+    if (char === "'" || char === '"' || char === "`") quote = char;
+  }
+
+  return result;
 }
 
 function extractTopLevelObjectBlocks(source) {
@@ -357,10 +417,11 @@ function extractCandidateEntries(source, declaration, expectedFields) {
 
   return extractTopLevelObjectBlocks(arrayBody)
     .map((block) => {
+      const uncommentedBlock = stripComments(block);
       const entry = {};
       for (const field of expectedFields) {
         const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const value = block.match(new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:\\s*["']([^"']*)["']`))?.[1];
+        const value = uncommentedBlock.match(new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:\\s*["']([^"']*)["']`))?.[1];
         if (value != null) entry[field] = value;
       }
       return entry;
@@ -411,8 +472,9 @@ function inspectCandidateLegacyFieldMapping(candidate) {
 }
 
 function inspectCandidateRenderer(source, candidate) {
+  const uncommentedSource = stripComments(source);
   const escapedExpression = candidate.renderExpression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const callbackMatch = source.match(
+  const callbackMatch = uncommentedSource.match(
     new RegExp(`${escapedExpression}\\s*\\(\\s*(?:async\\s*)?(?:\\(\\s*)?([A-Za-z_$][\\w$]*)\\s*\\)?\\s*=>`),
   );
   const parameter = callbackMatch?.[1] ?? null;
@@ -422,7 +484,7 @@ function inspectCandidateRenderer(source, candidate) {
       const fieldAccess = new RegExp(
         `\\b${parameter}(?:(?:\\?\\.|\\.)${escapedField}\\b|(?:\\?\\.)?\\[\\s*["']${escapedField}["']\\s*\\])`,
       );
-      return fieldAccess.test(source);
+      return fieldAccess.test(uncommentedSource);
     })
     : [];
 
