@@ -616,6 +616,32 @@ test("migration diagnostics ignore field-like text in comments", async (t) => {
   assert.deepEqual(toolsCandidate.rendererCoverage.missingFields, ["icon"]);
 });
 
+test("migration diagnostics do not detect registry examples outside executable code", async (t) => {
+  const { repoRoot, labPage, client } = await createFixtureClient(t);
+  const toolsPage = path.join(repoRoot, "app", "tools", "page.tsx");
+  await fs.mkdir(path.dirname(toolsPage), { recursive: true });
+  await fs.writeFile(labPage, 'import { redirect } from "next/navigation";\nexport default function Lab() { redirect("/tools"); }\n', "utf8");
+  await fs.writeFile(toolsPage, [
+    '// const TOOLS = [{ slug: "comment-only", name: "Comment only", tagline: "Example", status: "Live", icon: "x" }];',
+    '// TOOLS.map((tool) => tool.name);',
+    'const documentationExample = "const TOOLS = [{ slug: \\"string-only\\" }]; TOOLS.map((tool) => tool.name);";',
+    "export default function Tools() { return null; }",
+  ].join("\n"), "utf8");
+
+  const options = await client.call("inspect_portfolio_migration_options", {});
+  const toolsCandidate = options.candidates.find((candidate) => candidate.id === "tools-catalog");
+
+  assert.equal(toolsCandidate.status, "not-detected");
+  assert.equal(toolsCandidate.entryCount, 0);
+  assert.equal(toolsCandidate.rendererCoverage.rendererDetected, false);
+  assert.deepEqual(toolsCandidate.migrationReadiness.blockers, [
+    "Expected card registry was not found.",
+    "Expected card renderer was not found.",
+    "No candidate cards were detected.",
+    "Expected card renderer callback was not found.",
+  ]);
+});
+
 test("Lab card update preview is exact, read-only, and readiness checked", async (t) => {
   const { repoRoot, labPage, client } = await createFixtureClient(t);
   const surface = await client.call("inspect_lab_surface", {});

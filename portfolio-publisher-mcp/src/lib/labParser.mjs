@@ -347,6 +347,73 @@ function stripComments(source) {
   return result;
 }
 
+// Preserve offsets while masking non-code content. Registry and renderer
+// markers are syntax, not card copy, so a commented-out snippet or quoted
+// example must never make a migration target appear to exist.
+function maskNonCode(source) {
+  let result = "";
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1];
+
+    if (lineComment) {
+      if (char === "\n") {
+        lineComment = false;
+        result += char;
+      } else {
+        result += " ";
+      }
+      continue;
+    }
+    if (blockComment) {
+      if (char === "*" && next === "/") {
+        blockComment = false;
+        result += "  ";
+        index += 1;
+      } else {
+        result += char === "\n" ? "\n" : " ";
+      }
+      continue;
+    }
+    if (quote) {
+      result += char === "\n" ? "\n" : " ";
+      if (escaped) {
+        escaped = false;
+      } else if (char === "\\") {
+        escaped = true;
+      } else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if (char === "/" && next === "/") {
+      lineComment = true;
+      result += "  ";
+      index += 1;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      blockComment = true;
+      result += "  ";
+      index += 1;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === "`") {
+      quote = char;
+      result += " ";
+      continue;
+    }
+    result += char;
+  }
+
+  return result;
+}
+
 function extractTopLevelObjectBlocks(source) {
   const blocks = [];
   let quote = null;
@@ -404,7 +471,7 @@ function extractTopLevelObjectBlocks(source) {
 }
 
 function extractArrayBody(source, declaration) {
-  const start = source.indexOf(declaration);
+  const start = maskNonCode(source).indexOf(declaration);
   if (start === -1) return null;
   const arrayStart = source.indexOf("[", start);
   const arrayEnd = findBalancedEnd(source, arrayStart, "[", "]");
@@ -473,8 +540,9 @@ function inspectCandidateLegacyFieldMapping(candidate) {
 
 function inspectCandidateRenderer(source, candidate) {
   const uncommentedSource = stripComments(source);
+  const codeOnlySource = maskNonCode(source);
   const escapedExpression = candidate.renderExpression.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const callbackMatch = uncommentedSource.match(
+  const callbackMatch = codeOnlySource.match(
     new RegExp(`${escapedExpression}\\s*\\(\\s*(?:async\\s*)?(?:\\(\\s*)?([A-Za-z_$][\\w$]*)\\s*\\)?\\s*=>`),
   );
   const parameter = callbackMatch?.[1] ?? null;
@@ -644,8 +712,9 @@ export async function inspectPortfolioMigrationOptions() {
       throw error;
     }
 
-    const hasRegistry = source.includes(candidate.arrayDeclaration);
-    const hasRenderer = source.includes(candidate.renderExpression);
+    const code = maskNonCode(source);
+    const hasRegistry = code.includes(candidate.arrayDeclaration);
+    const hasRenderer = code.includes(candidate.renderExpression);
     const detectedFields = candidate.expectedFields.filter((field) => hasObjectField(source, field));
     const entries = extractCandidateEntries(source, candidate.arrayDeclaration, candidate.expectedFields);
     const schemaCoverage = inspectCandidateSchema(entries, candidate.expectedFields);
