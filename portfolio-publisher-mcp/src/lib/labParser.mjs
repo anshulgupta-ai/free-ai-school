@@ -478,21 +478,84 @@ function extractArrayBody(source, declaration) {
   return arrayEnd === -1 ? null : source.slice(arrayStart + 1, arrayEnd);
 }
 
+function readQuotedValue(source, start) {
+  const quote = source[start];
+  let escaped = false;
+
+  for (let index = start + 1; index < source.length; index += 1) {
+    const char = source[index];
+    if (escaped) {
+      escaped = false;
+    } else if (char === "\\") {
+      escaped = true;
+    } else if (char === quote) {
+      return { value: source.slice(start + 1, index), end: index + 1 };
+    }
+  }
+
+  return null;
+}
+
+function extractDirectStringFields(block, expectedFields) {
+  const source = stripComments(block.slice(1, -1));
+  const expected = new Set(expectedFields);
+  const entry = {};
+  let index = 0;
+
+  while (index < source.length) {
+    while (/[\s,]/.test(source[index] ?? "")) index += 1;
+    const keyStart = index;
+    let key = null;
+
+    if (source[index] === "'" || source[index] === '"') {
+      const quotedKey = readQuotedValue(source, index);
+      if (!quotedKey) break;
+      key = quotedKey.value;
+      index = quotedKey.end;
+    } else {
+      const keyMatch = source.slice(index).match(/^[A-Za-z_$][\w$]*/);
+      if (!keyMatch) {
+        index += 1;
+        continue;
+      }
+      key = keyMatch[0];
+      index += key.length;
+    }
+
+    while (/\s/.test(source[index] ?? "")) index += 1;
+    if (source[index] !== ":") {
+      index = keyStart + 1;
+      continue;
+    }
+    index += 1;
+    while (/\s/.test(source[index] ?? "")) index += 1;
+
+    if (expected.has(key) && (source[index] === "'" || source[index] === '"')) {
+      const quotedValue = readQuotedValue(source, index);
+      if (quotedValue) entry[key] = quotedValue.value;
+    }
+
+    if (source[index] === "'" || source[index] === '"') {
+      const quotedValue = readQuotedValue(source, index);
+      index = quotedValue?.end ?? source.length;
+    } else if (source[index] === "{" || source[index] === "[") {
+      const closing = source[index] === "{" ? "}" : "]";
+      const end = findBalancedEnd(source, index, source[index], closing);
+      index = end === -1 ? source.length : end + 1;
+    } else {
+      while (index < source.length && source[index] !== ",") index += 1;
+    }
+  }
+
+  return entry;
+}
+
 function extractCandidateEntries(source, declaration, expectedFields) {
   const arrayBody = extractArrayBody(source, declaration);
   if (arrayBody == null) return [];
 
   return extractTopLevelObjectBlocks(arrayBody)
-    .map((block) => {
-      const uncommentedBlock = stripComments(block);
-      const entry = {};
-      for (const field of expectedFields) {
-        const escapedField = field.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const value = uncommentedBlock.match(new RegExp(`(?:\\b${escapedField}\\b|["']${escapedField}["'])\\s*:\\s*["']([^"']*)["']`))?.[1];
-        if (value != null) entry[field] = value;
-      }
-      return entry;
-    })
+    .map((block) => extractDirectStringFields(block, expectedFields))
     .filter((entry) => Object.keys(entry).length > 0);
 }
 

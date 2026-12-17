@@ -490,6 +490,38 @@ test("migration-option discovery identifies incomplete candidate cards without e
   assert.match(brief.markdown, /Renderer fields still missing: `href`, `description`/);
 });
 
+test("migration diagnostics only count direct card fields", async (t) => {
+  const { repoRoot, labPage, client } = await createFixtureClient(t);
+  const workPage = path.join(repoRoot, "app", "work", "page.tsx");
+  await fs.mkdir(path.dirname(workPage), { recursive: true });
+  await fs.writeFile(labPage, 'import { redirect } from "next/navigation";\nexport default function Lab() { redirect("/work#projects"); }\n', "utf8");
+  await fs.writeFile(workPage, [
+    "const projects = [",
+    '  { name: "Nested fields", metadata: { href: "/not-a-route", description: "Not a card field" } },',
+    "];",
+    "projects.map((project) => `${project.name}${project.href}${project.description}`);",
+  ].join("\n"), "utf8");
+
+  const options = await client.call("inspect_portfolio_migration_options", {});
+  const workCandidate = options.candidates.find((candidate) => candidate.id === "work-independent-projects");
+
+  assert.deepEqual(workCandidate.sampleEntries, [{ name: "Nested fields" }]);
+  assert.deepEqual(workCandidate.schemaCoverage, {
+    total: 1,
+    complete: 0,
+    incomplete: 1,
+    fields: [
+      { field: "name", present: 1, missing: 0 },
+      { field: "href", present: 0, missing: 1 },
+      { field: "description", present: 0, missing: 1 },
+    ],
+    incompleteEntries: [{ entry: "Nested fields", missingFields: ["href", "description"] }],
+  });
+  assert.deepEqual(workCandidate.routeCoverage.blockedChecks, [
+    { entry: "Nested fields", route: "", status: "missing-route", file: null },
+  ]);
+});
+
 test("migration planning packets retain every external URL for owner review without fetching them", async (t) => {
   const { repoRoot, labPage, client } = await createFixtureClient(t);
   const workPage = path.join(repoRoot, "app", "work", "page.tsx");
