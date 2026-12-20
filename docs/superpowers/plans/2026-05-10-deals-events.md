@@ -269,7 +269,7 @@ export default async function DealsEvents() {
             <div className="flex flex-col gap-2">
               <p className="text-white/25 text-xs uppercase tracking-widest mb-1">Connect</p>
               <a href="https://www.linkedin.com/in/anshul-gupta1/" target="_blank" rel="noopener noreferrer" className="text-white/40 text-sm hover:text-white transition">LinkedIn</a>
-              <a href="https://github.com/nocoderdecoder" target="_blank" rel="noopener noreferrer" className="text-white/40 text-sm hover:text-white transition">GitHub</a>
+              <a href="https://github.com/anshulgupta-ai" target="_blank" rel="noopener noreferrer" className="text-white/40 text-sm hover:text-white transition">GitHub</a>
             </div>
           </div>
         </div>
@@ -1055,6 +1055,6 @@ After pushing, confirm:
 
 - [ ] **Step 4: Trigger the workflow manually to test end-to-end**
 
-Go to: https://github.com/nocoderdecoder/free-ai-school/actions → "Daily Deals & Events Check" → "Run workflow"
+Go to: https://github.com/anshulgupta-ai/free-ai-school/actions → "Daily Deals & Events Check" → "Run workflow"
 
 Expected: workflow completes in under 2 minutes. If something significant was in the RSS feeds, a new article appears at `/deals-events`.

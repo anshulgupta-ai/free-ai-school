@@ -491,7 +491,7 @@ export default async function Home() {
           © {new Date().getFullYear()} · anshul.ai
         </div>
         <div style={{ display: 'flex', gap: '24px' }}>
-          <a href="https://github.com/nocoderdecoder" target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: 'var(--ed-text-faint)', textDecoration: 'none', transition: 'color 0.15s' }} className="ed-footer-link">GitHub</a>
+          <a href="https://github.com/anshulgupta-ai" target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: 'var(--ed-text-faint)', textDecoration: 'none', transition: 'color 0.15s' }} className="ed-footer-link">GitHub</a>
           <a href="https://www.linkedin.com/in/anshul-gupta1/" target="_blank" rel="noopener noreferrer" style={{ fontSize: '13px', color: 'var(--ed-text-faint)', textDecoration: 'none', transition: 'color 0.15s' }} className="ed-footer-link">LinkedIn</a>
           <a href="/contact" style={{ fontSize: '13px', color: 'var(--ed-text-faint)', textDecoration: 'none', transition: 'color 0.15s' }} className="ed-footer-link">Contact</a>
         </div>

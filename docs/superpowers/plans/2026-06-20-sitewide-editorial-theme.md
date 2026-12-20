@@ -1389,7 +1389,7 @@ export default async function DealsEvents() {
             <div className="flex flex-col gap-2">
               <p className="text-xs uppercase tracking-widest mb-1" style={{ color: 'var(--ed-text-light)' }}>Connect</p>
               <a href="https://www.linkedin.com/in/anshul-gupta1/" target="_blank" rel="noopener noreferrer" className="text-sm transition" style={{ color: 'var(--ed-text-faint)' }}>LinkedIn</a>
-              <a href="https://github.com/nocoderdecoder" target="_blank" rel="noopener noreferrer" className="text-sm transition" style={{ color: 'var(--ed-text-faint)' }}>GitHub</a>
+              <a href="https://github.com/anshulgupta-ai" target="_blank" rel="noopener noreferrer" className="text-sm transition" style={{ color: 'var(--ed-text-faint)' }}>GitHub</a>
             </div>
           </div>
         </div>
@@ -2322,7 +2322,7 @@ export default function Downloads() {
             <div className="flex flex-col gap-2">
               <p className="text-xs uppercase tracking-widest mb-1" style={{ color: 'var(--ed-text-light)' }}>Connect</p>
               <a href="https://www.linkedin.com/in/anshul-gupta1/" target="_blank" rel="noopener noreferrer" className="text-sm transition" style={{ color: 'var(--ed-text-faint)' }}>LinkedIn</a>
-              <a href="https://github.com/nocoderdecoder" target="_blank" rel="noopener noreferrer" className="text-sm transition" style={{ color: 'var(--ed-text-faint)' }}>GitHub</a>
+              <a href="https://github.com/anshulgupta-ai" target="_blank" rel="noopener noreferrer" className="text-sm transition" style={{ color: 'var(--ed-text-faint)' }}>GitHub</a>
             </div>
           </div>
         </div>
