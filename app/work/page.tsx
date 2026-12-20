@@ -44,7 +44,7 @@ const consulting = [
 const projects = [
   { name: 'Free AI School', href: '/learn', description: 'Practical guides to AI concepts, tools, and business applications.' },
   { name: 'Short AI Courses', href: 'https://shortaicourses.com', description: 'Short, free courses for business professionals.' },
-  { name: 'Awesome Business AI', href: 'https://github.com/nocoderdecoder/awesome-business-ai', description: 'An open collection of workflow playbooks, templates, and evaluation examples.' },
+  { name: 'Awesome Business AI', href: 'https://github.com/anshulgupta-ai/awesome-business-ai', description: 'An open collection of workflow playbooks, templates, and evaluation examples.' },
 ]
 
 export default function Work() {
