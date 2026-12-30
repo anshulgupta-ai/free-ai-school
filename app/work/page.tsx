@@ -94,6 +94,24 @@ export default function Work() {
         </div>
       </section>
 
+      <section id="research" className={s.section} aria-labelledby="research-heading">
+        <h2 id="research-heading" className={s.sectionHeading}>Independent research</h2>
+        <article className={s.row}>
+          <div className={s.rowMeta}>
+            <p>Technical report</p>
+            <p><time dateTime="2026-12-30">December 30, 2026</time></p>
+          </div>
+          <div className={s.rowContent}>
+            <h3><a className={s.textLink} href="/research/counting-articles">Counting Articles Across Content Taxonomy Versions</a></h3>
+            <p>How can the same twelve articles suggest a 90% drop in coverage, a 20% increase, or no change? A worked example shows how to count articles when a topic gains new subcategories.</p>
+            <div className={s.contactLinks}>
+              <a href="/research/counting-articles.pdf">Read the PDF</a>
+              <a href="/research/counting-articles">Abstract and replication files</a>
+            </div>
+          </div>
+        </article>
+      </section>
+
       <section id="resources" className={s.section} aria-labelledby="projects-heading">
         <div id="projects">
           <h2 id="projects-heading" className={s.sectionHeading}>Independent projects</h2>
