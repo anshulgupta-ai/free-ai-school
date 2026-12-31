@@ -42,7 +42,7 @@ export default function CountingArticles() {
       }} />
       <article>
         <header className={s.pageHeader}>
-          <p className={s.eyebrow}><a className={s.textLink} href="/work#research">Independent research</a></p>
+          <p className={s.eyebrow}><a className={s.textLink} href="/publications">Publications and research</a></p>
           <h1 className={s.title}>{title}</h1>
           <p className={s.lead}><span className="citation_author">Anshul Gupta</span> · <time dateTime="2026-12-30">December 30, 2026</time></p>
           <p className={s.muted}>Technical report AG-2026-01 · 4 pages · Not peer reviewed</p>
@@ -70,6 +70,7 @@ export default function CountingArticles() {
         </section>
         <section className={s.section} aria-labelledby="citation">
           <h2 id="citation" className={s.sectionHeading}>Suggested citation</h2>
+          <p><a className={s.textLink} href="/research/counting-articles.bib" download>Download BibTeX citation</a></p>
           <p className={s.bio}>Gupta, A. (2026). <cite>{title}</cite>. Technical report AG-2026-01. <a href={url} className={s.textLink}>{url}</a></p>
         </section>
       </article>

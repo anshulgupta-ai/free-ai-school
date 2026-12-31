@@ -96,6 +96,7 @@ export default function Work() {
 
       <section id="research" className={s.section} aria-labelledby="research-heading">
         <h2 id="research-heading" className={s.sectionHeading}>Independent research</h2>
+        <p><a className={s.textLink} href="/publications">View publications, current studies, and software</a></p>
         <article className={s.row}>
           <div className={s.rowMeta}>
             <p>Technical report</p>

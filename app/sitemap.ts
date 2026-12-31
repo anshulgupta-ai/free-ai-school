@@ -53,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: 'https://www.anshul.ai',              lastModified: new Date(), changeFrequency: 'weekly',  priority: 1.0 },
     { url: 'https://www.anshul.ai/work',         lastModified: new Date(), changeFrequency: 'monthly', priority: 0.9 },
+    { url: 'https://www.anshul.ai/publications', lastModified: new Date('2026-12-30'), changeFrequency: 'monthly', priority: 0.9 },
     { url: 'https://www.anshul.ai/research/counting-articles', lastModified: new Date('2026-12-30'), changeFrequency: 'yearly', priority: 0.8 },
     { url: 'https://www.anshul.ai/learn',        lastModified: new Date(), changeFrequency: 'weekly',  priority: 0.9 },
     { url: 'https://www.anshul.ai/analysis',     lastModified: new Date(), changeFrequency: 'daily',   priority: 0.9 },

@@ -35,6 +35,7 @@ export function personSchema() {
       publicProfile.description,
     sameAs: [
       publicProfile.linkedIn,
+      publicProfile.orcid,
     ],
   }
 }

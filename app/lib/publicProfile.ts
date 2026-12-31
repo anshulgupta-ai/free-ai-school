@@ -9,6 +9,7 @@ export const publicProfile = {
   headline: 'Go-to-market strategy and applied AI',
   description: 'Anshul Gupta works across go-to-market strategy, business analytics, and applied AI, from business requirements to delivery and adoption.',
   siteUrl: 'https://www.anshul.ai',
+  orcid: 'https://orcid.org/0009-0009-5888-1166',
   email: 'anshulgupta1512@gmail.com',
   headshot: '/images/anshul-gupta.jpg',
   linkedIn: 'https://www.linkedin.com/in/anshul-gupta1/',

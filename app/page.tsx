@@ -28,6 +28,7 @@ export default function Home() {
           </p>
           <div className={s.actions}>
             <a className={s.button} href="/work">View my work</a>
+            <a className={s.secondaryButton} href="/publications">Publications and research</a>
           </div>
           <ContactLinks />
         </div>
